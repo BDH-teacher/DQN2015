@@ -5,28 +5,28 @@
 ![Atari gameplay examples](assets/breakout.gif)
 ![Atari gameplay examples](assets/pong.gif)
 
-TensorFlow 2로 작성된 Atari 2600용 Deep Q-Network(DQN) 구현입니다.
-원본 프로젝트를 바탕으로, 현재 사용 환경에서 다시 실행할 수 있도록 의존성을 정리하고 재생 과정에서 GIF 저장과 실시간 화면 표시 옵션을 추가했습니다.
+An Atari 2600 implementation of Deep Q-Network (DQN) with TensorFlow 2.
+This repository is based on the original project and updates its runtime setup for a modern local environment. It also adds GIF export and optional live rendering during evaluation.
 
-> 원본: [jihoonerd/Human-level-control-through-deep-reinforcement-learning](https://github.com/jihoonerd/Human-level-control-through-deep-reinforcement-learning)
-> 기반 논문: [Human-level control through deep reinforcement learning](https://www.nature.com/articles/nature14236)
+> Original project: [jihoonerd/Human-level-control-through-deep-reinforcement-learning](https://github.com/jihoonerd/Human-level-control-through-deep-reinforcement-learning)
+> Reference paper: [Human-level control through deep reinforcement learning](https://www.nature.com/articles/nature14236)
 
-## 변경 사항
+## Changes in This Fork
 
-- 실행에 필요한 패키지만 모은 `requirements_play.txt` 추가
-- TensorFlow 2.4.4 및 Python 3.8 조합으로 실행 환경 명시
-- `--show` 옵션으로 플레이 화면을 실시간 표시
-- `--gif` 옵션으로 플레이 결과 GIF 경로 지정
+- Adds `requirements_play.txt`, containing only runtime dependencies.
+- Documents a tested Python 3.8 and TensorFlow 2.4.4 setup.
+- Adds `--show` to render gameplay in an OpenCV window.
+- Adds `--gif` to select the output path for the gameplay GIF.
 
-## 환경
+## Environment
 
 - Python 3.8
-- Conda 또는 Miniconda
-- CPU 실행 기준
+- Conda or Miniconda
+- CPU execution is supported; TensorFlow will use a compatible GPU when available.
 
-이 프로젝트는 오래된 Gym Atari 환경(`gym==0.15.3`, `atari-py==0.2.6`)을 사용합니다. 최신 Python/Gym 조합에서는 호환되지 않을 수 있으므로 아래 버전을 권장합니다.
+This project relies on the legacy Gym Atari stack (`gym==0.15.3` and `atari-py==0.2.6`). Newer Python or Gym versions may not be compatible, so the versions below are recommended.
 
-## 설치 (Conda)
+## Installation with Conda
 
 ```bash
 git clone https://github.com/<YOUR_GITHUB_ID>/<REPOSITORY_NAME>.git
@@ -39,75 +39,76 @@ pip install --upgrade pip
 pip install -r requirements_play.txt
 ```
 
-학습/재생에 필요 없는 Jupyter 관련 패키지까지 설치하려면 `requirements.txt`를 사용할 수 있습니다.
+To install the broader set of packages, including Jupyter-related dependencies, use `requirements.txt` instead:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-설치가 끝난 뒤 다음 명령으로 인자 목록이 출력되면 기본 실행 준비가 된 것입니다.
+Verify the installation by checking the command-line options:
 
 ```bash
 python main.py --help
 ```
 
-## 실행
+## Usage
 
-### Breakout 학습
+### Train Breakout
 
 ```bash
 python main.py --env BreakoutNoFrameskip-v4 --train
 ```
 
-학습 로그와 가중치는 `log/` 아래에 저장됩니다. TensorBoard는 다음처럼 실행합니다.
+Training logs and checkpoints are written under `log/`. Launch TensorBoard with:
 
 ```bash
 tensorboard --logdir=./log
 ```
 
-### 저장된 가중치로 플레이
+### Play with saved Breakout weights
 
-`--play`에는 체크포인트 파일이 들어 있는 디렉터리를 지정합니다.
-
-```bash
-python main.py --env PongNoFrameskip-v4 --play ./log/<LOGDIR>/weights
-```
-
-### 화면 표시 및 GIF 저장
+Pass the checkpoint `weights/` directory to `--play`. The checkpoint and `--env` must refer to the same game. For example, loading Breakout weights in Pong fails because their action-space sizes differ.
 
 ```bash
-python main.py --env PongNoFrameskip-v4 --play ./log/<LOGDIR>/weights --show --gif pong-play.gif
+python main.py --env BreakoutNoFrameskip-v4 --play ./log/<LOGDIR>/weights/
 ```
 
-- `--show`: OpenCV 창으로 플레이 화면을 보여줍니다. 창이 열린 상태에서 `q`를 누르면 중지합니다.
-- `--gif`: 재생 결과 GIF의 저장 경로입니다. 기본값은 `test.gif`입니다.
-- GUI가 없는 서버에서는 `--show` 없이 GIF 저장만 사용하세요.
+### Render gameplay and save a GIF
 
-### 로그/가중치 저장 주기 설정
+```bash
+python main.py --env BreakoutNoFrameskip-v4 --play ./log/<LOGDIR>/weights/ --show --gif breakout-play.gif
+```
+
+- `--show`: displays an OpenCV gameplay window. Press `q` in the window to stop playback.
+- `--gif`: specifies the output GIF path; its default is `test.gif`.
+- On a headless server, omit `--show` and save only the GIF.
+- The GIF is written after playback finishes. Interrupting the process with `Ctrl+C` may prevent it from being saved.
+
+### Configure logging and checkpoint intervals
 
 ```bash
 python main.py --env BreakoutNoFrameskip-v4 --train --log_interval 100 --save_weight_interval 1000
 ```
 
-## 프로젝트 구조
+## Project Structure
 
 ```text
-main.py                 # CLI 진입점
-dqn/agent/              # DQN 학습 및 재생 로직
-dqn/networks/           # 신경망 정의
-dqn/environment/        # Atari 환경 설정
-dqn/utils/              # 프레임 처리, replay memory 등
-requirements_play.txt   # 최소 실행 의존성
+main.py                 # CLI entry point
+dqn/agent/              # DQN training and evaluation logic
+dqn/networks/           # Neural-network definition
+dqn/environment/        # Atari environment setup
+dqn/utils/              # Frame processing and replay memory
+requirements_play.txt   # Minimal runtime dependencies
 ```
 
-## 결과 예시
+## Example Results
 
 ![Atlantis result](assets/atlantis_result.png)
 ![Boxing result](assets/boxing_result.png)
 ![Breakout result](assets/breakout_result.png)
 ![Pong result](assets/pong_result.png)
 
-## 참고 문헌
+## Citation
 
 ```bibtex
 @article{mnih2015humanlevel,
@@ -122,6 +123,6 @@ requirements_play.txt   # 최소 실행 의존성
 }
 ```
 
-## License and attribution
+## License and Attribution
 
-이 저장소는 원본 프로젝트를 수정한 포크입니다. 원본 저작권 고지와 MIT License는 [LICENSE](LICENSE)에 유지되어 있으며, 재배포 시에도 해당 고지를 포함해야 합니다.
+This is a modified fork of the original project. The original copyright notice and MIT License are retained in [LICENSE](LICENSE) and must be included in redistributions.
