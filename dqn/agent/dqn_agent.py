@@ -183,17 +183,27 @@ class Agent:
                         self.main_network.save_weights(self.log_path + "/weights/episode_{}".format(episode))
                         self.play(self.log_path + "/weights/", episode=episode)
 
-    def play(self, load_dir=None, episode=None, trial=5, max_playing_time=10):
-        
+    def play(
+        self,
+        load_dir=None,
+        episode=None,
+        trial=5,
+        max_playing_time=10,
+        show=False,
+        save_gif="test.gif",
+        fps=15):
         if load_dir:
             loaded_ckpt = tf.train.latest_checkpoint(load_dir)
             self.main_network.load_weights(loaded_ckpt)
-        
+
         frame_set = []
         reward_set = []
         test_env = Environment(self.game_id, train=False)
-        for _ in range(trial):
 
+        if show:
+            import cv2
+
+        for _ in range(trial):
             state = test_env.reset()
             frames = []
             test_step = 0
@@ -202,11 +212,24 @@ class Agent:
             test_memory = ReplayMemory(10000, verbose=False)
 
             while not done:
+                frame = test_env.render()  # RGB(H,W,3) ndarray 예상
 
-                frames.append(test_env.render())
+                if frame is not None:
+                    frames.append(frame)
 
-                action = self.get_action(tf.constant(state, tf.float32), tf.constant(0.0, tf.float32))
-     
+                    if show:
+                        # cv2는 BGR이라 변환
+                        cv2.imshow("DQN Play", frame[:, :, ::-1])
+                        # q 누르면 종료
+                        if (cv2.waitKey(1) & 0xFF) == ord("q"):
+                            done = True
+                            break
+
+                action = self.get_action(
+                    tf.constant(state, tf.float32),
+                    tf.constant(0.0, tf.float32),
+                )
+
                 next_state, reward, done, info = test_env.step(action)
                 test_reward += reward
 
@@ -220,21 +243,29 @@ class Agent:
                     test_step = 0
                     done = False
 
-                if len(frames) > 15 * 60 * max_playing_time: # To prevent falling infinite repeating sequences.
-                    print("Playing takes {} minutes. Force termination.".format(max_playing_time))
+                # To prevent falling infinite repeating sequences.
+                if len(frames) > 15 * 60 * max_playing_time:
+                    print(f"Playing takes {max_playing_time} minutes. Force termination.")
                     break
 
             reward_set.append(test_reward)
             frame_set.append(frames)
 
         best_score = np.max(reward_set)
-        print("Best score of current network ({} trials): {}".format(trial, best_score))
+        print(f"Best score of current network ({trial} trials): {best_score}")
         best_score_ind = np.argmax(reward_set)
-        imageio.mimsave("test.gif", frame_set[best_score_ind], fps=15)
+
+        if save_gif and len(frame_set[best_score_ind]) > 0:
+            imageio.mimsave(save_gif, frame_set[best_score_ind], fps=fps)
+            print(f"Saved gif: {save_gif}")
+
+        if show:
+            cv2.destroyAllWindows()
 
         if episode is not None:
             with self.summary_writer.as_default():
                 tf.summary.scalar("Test score", best_score, step=episode)
+
 
     def write_summary(self, episode, latest_100_score, episode_score, total_step, eps):
 

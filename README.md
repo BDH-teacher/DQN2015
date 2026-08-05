@@ -1,138 +1,127 @@
-# Human-level control through deep reinforcement learning
+# Atari DQN (TensorFlow 2)
 
-![atlantis](/assets/atlantis.gif)
-![boxing](/assets/boxing.gif)
-![breakout](/assets/breakout.gif)
-![Pong](/assets/pong.gif)
+![Atari gameplay examples](assets/atlantis.gif)
+![Atari gameplay examples](assets/boxing.gif)
+![Atari gameplay examples](assets/breakout.gif)
+![Atari gameplay examples](assets/pong.gif)
 
+TensorFlow 2로 작성된 Atari 2600용 Deep Q-Network(DQN) 구현입니다.
+원본 프로젝트를 바탕으로, 현재 사용 환경에서 다시 실행할 수 있도록 의존성을 정리하고 재생 과정에서 GIF 저장과 실시간 화면 표시 옵션을 추가했습니다.
 
-This repository implements the notable paper: **[Human-level control through deep reinforcement learning](https://www.nature.com/articles/nature14236)**.
+> 원본: [jihoonerd/Human-level-control-through-deep-reinforcement-learning](https://github.com/jihoonerd/Human-level-control-through-deep-reinforcement-learning)
+> 기반 논문: [Human-level control through deep reinforcement learning](https://www.nature.com/articles/nature14236)
 
-This paper is widely known for a famous [video clip](https://www.youtube.com/watch?v=TmPfTpjtdgg), which surpasses human's playing by a large gap. The paper uses deep neural networks to map from complex visual information to optimal actions, known as Deep Q network.
+## 변경 사항
 
-## Features
+- 실행에 필요한 패키지만 모은 `requirements_play.txt` 추가
+- TensorFlow 2.4.4 및 Python 3.8 조합으로 실행 환경 명시
+- `--show` 옵션으로 플레이 화면을 실시간 표시
+- `--gif` 옵션으로 플레이 결과 GIF 경로 지정
 
-* Employed ***TensorFlow 2*** with performance optimization
-* Simple structure
-* Easy to reproduce
+## 환경
 
-## Model Structure
+- Python 3.8
+- Conda 또는 Miniconda
+- CPU 실행 기준
 
-![nn](/assets/nn.svg)
+이 프로젝트는 오래된 Gym Atari 환경(`gym==0.15.3`, `atari-py==0.2.6`)을 사용합니다. 최신 Python/Gym 조합에서는 호환되지 않을 수 있으므로 아래 버전을 권장합니다.
 
-## Requirements
-
-***Default running environment is assumed to be CPU-ONLY. If you want to run this repo on GPU machine, just replace `tensorflow` to `tensorflow-gpu` in package lists.***
-
-## How to install
-
-### `virtualenv`
-
-```bash
-$ virtualenv venv
-$ source venv/bin/activate
-$ pip install -r requirements.txt
-```
-
-## How to run
-
-You can run Atari 2600 game with `main.py`. Running environment needs to be `NoFrameskip` from `gym` package.
+## 설치 (Conda)
 
 ```bash
-$ python main.py --help
-usage: main.py [-h] [--env ENV] [--train] [--play PLAY]
-               [--log_interval LOG_INTERVAL]
-               [--save_weight_interval SAVE_WEIGHT_INTERVAL]
+git clone https://github.com/<YOUR_GITHUB_ID>/<REPOSITORY_NAME>.git
+cd <REPOSITORY_NAME>
 
-Atari: DQN
-optional arguments:
-  -h, --help            show this help message and exit
-  --env ENV             Should be NoFrameskip environment
-  --train               Train agent with given environment
-  --play PLAY           Play with a given weight directory
-  --log_interval LOG_INTERVAL
-                        Interval of logging stdout
-  --save_weight_interval SAVE_WEIGHT_INTERVAL
-                        Interval of saving weights
+conda create -n atari-dqn python=3.8 -y
+conda activate atari-dqn
+
+pip install --upgrade pip
+pip install -r requirements_play.txt
 ```
 
-### Example 1: Train BreakoutNoFrameskip-v4
-
-``` bash
-$ python main.py --env BreakoutNoFrameskip-v4 --train
-```
-
-### Example 2: Play PongNoFrameskip-v4 with trained weights
+학습/재생에 필요 없는 Jupyter 관련 패키지까지 설치하려면 `requirements.txt`를 사용할 수 있습니다.
 
 ```bash
-$ python main.py --env PongNoFrameskip-v4 --play ./log/[LOGDIR]/weights
+pip install -r requirements.txt
 ```
 
-### Example 3: Control log & save interval
+설치가 끝난 뒤 다음 명령으로 인자 목록이 출력되면 기본 실행 준비가 된 것입니다.
 
 ```bash
-$ python main.py --env BreakoutNoFrameskip-v4 --train --log_interval 100 --save_weight_interval 1000
+python main.py --help
 ```
 
-## Results
+## 실행
 
-This implementation is guaranteed to work well for `Atlantis`, `Boxing`, `Breakout` and `Pong`. Tensorboard summary is located at `./archive`. Tensorboard will show following information:
-
-* Average Q value
-* Epsilon (for exploration)
-* Latest 100 avg reward (clipped)
-* Loss
-* Reward (clipped)
-* Test score
-* Total frames
+### Breakout 학습
 
 ```bash
-$ tensorboard --logdir=./archive/
+python main.py --env BreakoutNoFrameskip-v4 --train
 ```
 
-Single RTX 2080 Ti is used for the results below. (Thanks to [@JKeun](https://github.com/JKeun) for allowing his computation resources)
+학습 로그와 가중치는 `log/` 아래에 저장됩니다. TensorBoard는 다음처럼 실행합니다.
 
-### Atalntis
-
-![atlantis](/assets/atlantis_result.png)
-
-### Boxing
-
-![boxing](/assets/boxing_result.png)
-
-### Breakout
-
-![breakout](/assets/breakout_result.png)
-
-### Pong
-
-![Pong](/assets/pong_result.png)
-
-
-## BibTeX
-
+```bash
+tensorboard --logdir=./log
 ```
+
+### 저장된 가중치로 플레이
+
+`--play`에는 체크포인트 파일이 들어 있는 디렉터리를 지정합니다.
+
+```bash
+python main.py --env PongNoFrameskip-v4 --play ./log/<LOGDIR>/weights
+```
+
+### 화면 표시 및 GIF 저장
+
+```bash
+python main.py --env PongNoFrameskip-v4 --play ./log/<LOGDIR>/weights --show --gif pong-play.gif
+```
+
+- `--show`: OpenCV 창으로 플레이 화면을 보여줍니다. 창이 열린 상태에서 `q`를 누르면 중지합니다.
+- `--gif`: 재생 결과 GIF의 저장 경로입니다. 기본값은 `test.gif`입니다.
+- GUI가 없는 서버에서는 `--show` 없이 GIF 저장만 사용하세요.
+
+### 로그/가중치 저장 주기 설정
+
+```bash
+python main.py --env BreakoutNoFrameskip-v4 --train --log_interval 100 --save_weight_interval 1000
+```
+
+## 프로젝트 구조
+
+```text
+main.py                 # CLI 진입점
+dqn/agent/              # DQN 학습 및 재생 로직
+dqn/networks/           # 신경망 정의
+dqn/environment/        # Atari 환경 설정
+dqn/utils/              # 프레임 처리, replay memory 등
+requirements_play.txt   # 최소 실행 의존성
+```
+
+## 결과 예시
+
+![Atlantis result](assets/atlantis_result.png)
+![Boxing result](assets/boxing_result.png)
+![Breakout result](assets/breakout_result.png)
+![Pong result](assets/pong_result.png)
+
+## 참고 문헌
+
+```bibtex
 @article{mnih2015humanlevel,
-  added-at = {2015-08-26T14:46:40.000+0200},
-  author = {Mnih, Volodymyr and Kavukcuoglu, Koray and Silver, David and Rusu, Andrei A. and Veness, Joel and Bellemare, Marc G. and Graves, Alex and Riedmiller, Martin and Fidjeland, Andreas K. and Ostrovski, Georg and Petersen, Stig and Beattie, Charles and Sadik, Amir and Antonoglou, Ioannis and King, Helen and Kumaran, Dharshan and Wierstra, Daan and Legg, Shane and Hassabis, Demis},
-  biburl = {https://www.bibsonomy.org/bibtex/2fb15f4471c81dc2b9edf2304cb2f7083/hotho},
-  description = {Human-level control through deep reinforcement learning - nature14236.pdf},
-  interhash = {eac59980357d99db87b341b61ef6645f},
-  intrahash = {fb15f4471c81dc2b9edf2304cb2f7083},
-  issn = {00280836},
-  journal = {Nature},
-  keywords = {deep learning toread},
-  month = feb,
-  number = 7540,
-  pages = {529--533},
-  publisher = {Nature Publishing Group, a division of Macmillan Publishers Limited. All Rights Reserved.},
-  timestamp = {2015-08-26T14:46:40.000+0200},
-  title = {Human-level control through deep reinforcement learning},
-  url = {http://dx.doi.org/10.1038/nature14236},
-  volume = 518,
-  year = 2015
+  title={Human-level control through deep reinforcement learning},
+  author={Mnih, Volodymyr and others},
+  journal={Nature},
+  volume={518},
+  number={7540},
+  pages={529--533},
+  year={2015},
+  doi={10.1038/nature14236}
 }
 ```
 
-## Author
-Jihoon Kim ([@jihoonerd](https://github.com/jihoonerd))
+## License and attribution
+
+이 저장소는 원본 프로젝트를 수정한 포크입니다. 원본 저작권 고지와 MIT License는 [LICENSE](LICENSE)에 유지되어 있으며, 재배포 시에도 해당 고지를 포함해야 합니다.

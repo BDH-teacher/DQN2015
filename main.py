@@ -10,6 +10,9 @@ def args_parse():
     parser.add_argument('--play', help="Play with a given weight directory")
     parser.add_argument('--log_interval', default=100, help="Interval of logging stdout", type=int)
     parser.add_argument('--save_weight_interval', default=1000, help="Interval of saving weights", type=int)
+    
+    parser.add_argument('--show', action="store_true", help="Real-time display using cv2.imshow")
+    parser.add_argument('--gif', default="test.gif", help="Output gif path")
     args = parser.parse_args()
     return args
 
@@ -24,4 +27,6 @@ if __name__ == "__main__":
         agent.train()
     if args.play:
         print("Start playing")
-        agent.play(args.play, trial=1)
+        # agent.play(args.play, trial=1)
+        agent.play(args.play, trial=1, show=args.show, save_gif=args.gif)
+
